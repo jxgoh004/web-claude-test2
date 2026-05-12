@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Use Case Collection</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    padding: 40px;
+    width: 100%;
+    max-width: 560px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    color: #333;
+    font-size: 28px;
+  }
+  .subtitle {
+    color: #666;
+    margin: 0 0 28px;
+    font-size: 14px;
+  }
+  .form-group {
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    color: #444;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 15px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+  button:hover {
+    box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+    transform: translateY(-1px);
+  }
+  button:active { transform: translateY(0); }
+  .success {
+    display: none;
+    padding: 12px;
+    background: #d4edda;
+    color: #155724;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .submissions {
+    margin-top: 32px;
+    border-top: 1px solid #eee;
+    padding-top: 24px;
+  }
+  .submissions h2 {
+    font-size: 18px;
+    color: #333;
+    margin: 0 0 12px;
+  }
+  .submission-item {
+    background: #f7f8fc;
+    border-left: 3px solid #667eea;
+    padding: 12px 14px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .submission-item .title { font-weight: 600; color: #222; }
+  .submission-item .meta { color: #666; font-size: 12px; margin-top: 4px; }
+  .empty { color: #999; font-size: 14px; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Submit a Use Case</h1>
+  <p class="subtitle">Share your use case so we can track impact and time savings.</p>
+
+  <div id="successMsg" class="success">Use case submitted successfully!</div>
+
+  <form id="useCaseForm">
+    <div class="form-group">
+      <label for="title">Use Case Title</label>
+      <input type="text" id="title" name="title" placeholder="e.g. Automated invoice processing" required>
+    </div>
+
+    <div class="form-group">
+      <label for="topic">Topic</label>
+      <select id="topic" name="topic" required>
+        <option value="">Select a topic...</option>
+        <option value="Automation">Automation</option>
+        <option value="Data Analysis">Data Analysis</option>
+        <option value="Customer Support">Customer Support</option>
+        <option value="Engineering">Engineering</option>
+        <option value="Marketing">Marketing</option>
+        <option value="Operations">Operations</option>
+        <option value="Finance">Finance</option>
+        <option value="HR">HR</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="hours">Man Hours Possibly Saved (per month)</label>
+      <input type="number" id="hours" name="hours" min="0" step="0.5" placeholder="e.g. 20" required>
+    </div>
+
+    <button type="submit">Submit Use Case</button>
+  </form>
+
+  <div class="submissions">
+    <h2>Submitted Use Cases</h2>
+    <div id="submissionList"></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'useCaseSubmissions';
+  const form = document.getElementById('useCaseForm');
+  const list = document.getElementById('submissionList');
+  const successMsg = document.getElementById('successMsg');
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function render() {
+    const items = load();
+    if (items.length === 0) {
+      list.innerHTML = '<p class="empty">No use cases submitted yet.</p>';
+      return;
+    }
+    list.innerHTML = items.map(item => `
+      <div class="submission-item">
+        <div class="title">${escapeHtml(item.title)}</div>
+        <div class="meta">${escapeHtml(item.topic)} &middot; ${item.hours} hrs/month saved &middot; ${new Date(item.submittedAt).toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const submission = {
+      title: document.getElementById('title').value.trim(),
+      topic: document.getElementById('topic').value,
+      hours: parseFloat(document.getElementById('hours').value),
+      submittedAt: new Date().toISOString()
+    };
+    const items = load();
+    items.unshift(submission);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    form.reset();
+    successMsg.style.display = 'block';
+    setTimeout(() => { successMsg.style.display = 'none'; }, 3000);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
